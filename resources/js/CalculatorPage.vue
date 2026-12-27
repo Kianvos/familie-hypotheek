@@ -1,127 +1,104 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { loans, methods, euro, percent, openModal, currentRate, loanLabel, type Method } from './portal'
-const id = ref(loans.value[0]?.id || 0)
-const loan = computed(() => loans.value.find((l) => l.id === id.value))
-const credit = computed(() => loan.value?.schedule.find((r) => !r.paid && r.amount > 0)?.depot_credit ?? 0)
-const amount = ref(100000),
-    apr = ref(3.5),
-    months = ref(360),
-    method = ref<Method>('annuity'),
-    extra = ref(0),
-    property = ref<number | null>(null)
-function fill() {
-    amount.value = (loan.value?.balance ?? 10000000) / 100
-    apr.value = loan.value ? currentRate(loan.value) / 100 : 3.5
-    months.value = Math.max(
-        1,
-        loan.value?.schedule.filter((r) => !r.paid && r.carried_interest === null).length ?? 360,
-    )
-    method.value = loan.value?.method || 'annuity'
-    extra.value = 0
-}
-fill()
-function project(sum: number) {
-    const balance = Math.round(sum * 100)
-    const r = apr.value / 1200
-    const interest = Math.round(balance * r)
-    const part = Math.round(balance / months.value)
-    const annuity = r ? Math.round((balance * r) / (1 - (1 + r) ** -months.value)) : part
-    const payment =
-        months.value === 1
-            ? balance + interest
-            : method.value === 'annuity'
-              ? annuity
-              : method.value === 'interest'
-                ? interest
-                : part + interest
-    const total =
-        method.value === 'annuity'
-            ? annuity * months.value - balance
-            : method.value === 'interest'
-              ? interest * months.value
-              : (interest * (months.value + 1)) / 2
-    return { payment, total: Math.max(total, 0) }
-}
-const valid = computed(
-    () =>
-        amount.value > 0 &&
-        months.value >= 1 &&
-        months.value <= 600 &&
-        apr.value >= 0 &&
-        apr.value <= 30 &&
-        extra.value >= 0 &&
-        extra.value <= amount.value,
-)
-const before = computed(() => project(amount.value)),
-    after = computed(() => project(amount.value - extra.value))
+import { computed } from 'vue'
+import { ArrowLeft, ChevronRight, House, ReceiptText, Wallet, Calculator } from 'lucide-vue-next'
+import { detailId, go, role } from './portal'
+import LoanCalculator from './LoanCalculator.vue'
+import MaximumMortgage from './MaximumMortgage.vue'
+import InvoiceCalculator from './InvoiceCalculator.vue'
+import MonthlyCosts from './MonthlyCosts.vue'
+
+const tools = [
+    {
+        name: 'Maximale hypotheek',
+        text: 'Bereken je bruto jaarloon en wat je alleen of samen kunt lenen.',
+        icon: House,
+        color: 'green',
+        view: MaximumMortgage,
+    },
+    {
+        name: 'Netto maandlasten',
+        text: 'Tel je leningen op en zie wat je betaalt met en zonder bouwdepot.',
+        icon: Wallet,
+        color: 'blue',
+        view: MonthlyCosts,
+    },
+    {
+        name: 'Factuur later betalen',
+        text: 'Zie hoeveel rente je bespaart als je een factuur later uit het depot betaalt.',
+        icon: ReceiptText,
+        color: 'peach',
+        view: InvoiceCalculator,
+    },
+    {
+        name: 'Extra aflossen',
+        text: 'Vergelijk de maandlasten en totale rente per leningdeel.',
+        icon: Calculator,
+        color: 'purple',
+        view: LoanCalculator,
+    },
+]
+const selected = computed(() => tools[detailId.value - 1])
 </script>
+
 <template>
-    <div class="duo calc">
-        <section class="panel block formstack">
-            <h2>Maandlasten berekenen</h2>
-            <label
-                >Uitgangspunt<select v-model="id" @change="fill">
-                    <option :value="0">Nieuwe berekening</option>
-                    <option v-for="l in loans" :value="l.id">{{ loanLabel(l) }}</option>
-                </select></label
+    <div class="stack">
+        <button v-if="selected" class="link" @click="go('rekentool')">
+            <ArrowLeft :size="17" />Alle rekentools
+        </button>
+        <div v-else class="tool-list">
+            <button
+                v-for="(tool, i) in tools"
+                :key="tool.name"
+                class="panel block tool"
+                @click="go('rekentool', i + 1)"
             >
-            <label>Openstaande schuld (€)<input type="number" step=".01" min="0" v-model="amount" /></label>
-            <div class="formgrid">
-                <label>Rente (%)<input type="number" min="0" max="30" step=".01" v-model="apr" /></label
-                ><label>Maanden resterend<input type="number" min="1" max="600" v-model="months" /></label>
-            </div>
-            <label
-                >Aflosvorm<select v-model="method">
-                    <option v-for="(label, k) in methods" :value="k">{{ label }}</option>
-                </select></label
-            >
-            <label
-                >Extra aflossing (€)<input type="number" min="0" :max="amount" step=".01" v-model="extra"
-            /></label>
-            <label
-                >Woningwaarde (€) · optioneel<input
-                    type="number"
-                    min="1"
-                    v-model="property"
-                    placeholder="Voor de verhouding tot de schuld"
-            /></label>
-        </section>
-        <section class="panel block">
-            <h2>Indicatie</h2>
-            <div v-if="valid">
-                <p class="muted">Eerste maandbedrag{{ credit ? ' na depotvergoeding' : '' }}</p>
-                <h1>{{ euro(after.payment - credit) }}</h1>
-                <small v-if="credit"
-                    >{{ euro(after.payment) }} bruto − {{ euro(credit) }} verwachte depotvergoeding</small
+                <span class="icon-box" :class="tool.color"><component :is="tool.icon" /></span>
+                <span
+                    ><b>{{ tool.name }}</b
+                    ><small>{{ tool.text }}</small></span
                 >
-                <p class="positive" v-if="extra">
-                    {{ euro(before.payment - after.payment) }} lager door extra aflossen
-                </p>
-                <div class="facts">
-                    <div>
-                        <small>Nieuwe schuld</small><b>{{ euro((amount - extra) * 100) }}</b>
-                    </div>
-                    <div>
-                        <small>Totale {{ credit ? 'bruto ' : '' }}rente</small><b>{{ euro(after.total) }}</b>
-                    </div>
-                    <div>
-                        <small>Rentebesparing</small><b>{{ euro(before.total - after.total) }}</b>
-                    </div>
-                    <div v-if="property && property > 0">
-                        <small>Schuld / woningwaarde</small
-                        ><b>{{ percent(((amount - extra) * 100) / property) }}</b>
-                    </div>
-                </div>
-                <p class="notice">
-                    Indicatie voor dit leningdeel bij gelijkblijvende rente, zonder kosten of belastingen. De
-                    invoer verandert je administratie niet.
-                </p>
-                <button class="link section-gap" v-if="loan" @click="openModal('changes', loan.id)">
-                    Afspraken doorrekenen en wijzigen
-                </button>
-            </div>
-            <p v-else class="notice">Controleer de looptijd, rente en bedragen.</p>
-        </section>
+                <ChevronRight class="chev" :size="19" />
+            </button>
+        </div>
+        <KeepAlive>
+            <component v-if="selected" :is="selected.view" :key="role + detailId" />
+        </KeepAlive>
+        <small v-if="!selected"
+            >Je kunt vrij rekenen. De invoer blijft op dit apparaat en verandert je administratie niet.</small
+        >
     </div>
 </template>
+
+<style scoped>
+.tool-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+    gap: var(--gap);
+}
+.tool {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+}
+.tool:hover {
+    border-color: #86bca9;
+}
+.tool b {
+    font-size: 1.1rem;
+}
+.tool small {
+    margin-top: 5px;
+    line-height: 1.5;
+}
+@media (max-width: 500px) {
+    .tool {
+        gap: 11px;
+        padding: 18px 14px;
+    }
+    .tool .icon-box {
+        width: 40px;
+        height: 40px;
+    }
+}
+</style>

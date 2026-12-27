@@ -655,7 +655,7 @@ main {
     height: 6px;
     background: #ecf0ec;
 }
-.bank > div {
+.progress.bank > div {
     background: #6599cc;
 }
 .addlink {

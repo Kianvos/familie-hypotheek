@@ -63,7 +63,7 @@ const nav = [
     { id: 'bouwdepots', label: 'Bouwdepots', icon: Hammer },
     { id: 'schenkingen', label: 'Schenkingen', icon: Gift },
     { id: 'documenten', label: 'Documenten', icon: Files },
-    { id: 'rekentool', label: 'Rekentool', icon: Calculator },
+    { id: 'rekentool', label: 'Rekentools', icon: Calculator },
     { id: 'instellingen', label: 'Instellingen', icon: Settings },
 ]
 const mobile = ref(false),
