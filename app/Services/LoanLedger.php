@@ -95,8 +95,24 @@ class LoanLedger
         return $history;
     }
 
+    public function rescheduleFirstPayment(Loan $loan): void
+    {
+        $confirmed = $loan->entries->where('confirmed', true);
+        if ($loan->combinesFirstPayment()) {
+            abort_if($confirmed->contains('period', substr($loan->start, 0, 7)), 422, 'Je kunt de startmaand niet samenvoegen zolang er een bevestigde betaling voor die maand staat.');
+        } else {
+            $last = $loan->lastPeriod();
+            $outside = $confirmed->contains(fn (Entry $entry): bool => $entry->period > $last
+                || ($entry->kind === 'draw' && substr($entry->date, 0, 7) > $last));
+            abort_if($outside, 422, 'Door deze wijziging valt een bevestigde betaling of depotopname buiten de looptijd.');
+        }
+
+        $this->refreshHistory($loan, reprice: true, reschedule: true);
+        $this->sync($loan);
+    }
+
     /** Reprice only unverified estimates. Never overwrite amounts checked against a statement. */
-    public function refreshHistory(Loan $loan, bool $reprice = false): void
+    public function refreshHistory(Loan $loan, bool $reprice = false, bool $reschedule = false): void
     {
         $loan->load('entries');
         $pending = $loan->entries->where('confirmed', false)->where('automatic', true);
@@ -104,12 +120,14 @@ class LoanLedger
             $model = clone $loan;
             $model->setRelation('entries', $loan->entries->where('confirmed', true));
             $estimate = collect($this->timeline->schedule($model))->keyBy('period');
+            $today = today()->toDateString();
             foreach ($pending as $item) {
                 $row = $estimate->get($item->period);
-                if (! $row || ! $row['amount']) {
+                if (! $row || ! $row['amount'] || ($reschedule && $row['date'] > $today)) {
                     $item->delete();
                 } else {
-                    $item->update(['amount' => $row['amount'], 'interest' => $row['interest'], 'depot_credit' => $row['calculated_credit']]);
+                    $item->update(['amount' => $row['amount'], 'interest' => $row['interest'],
+                        'date' => $reschedule ? $row['date'] : $item->date, 'depot_credit' => $row['calculated_credit']]);
                 }
             }
             $loan->load('entries');
@@ -140,6 +158,7 @@ class LoanLedger
 
         return [
             ...$loan->only(['id', 'kind', 'name', 'address', 'purpose', 'reference', 'principal', 'initial_draw', 'rate', 'months', 'method', 'start', 'day', 'arrears', 'automatic', 'gift_mode', 'share', 'terms']),
+            'combine_first_payment' => $loan->combinesFirstPayment(),
             'owner' => $user->id === $loan->owner_id, 'role' => $role,
             'participants' => $members, 'balance' => $this->balance($loan),
             'balance_history' => $loan->start <= today()->toDateString() ? $this->balanceHistory($loan) : [],

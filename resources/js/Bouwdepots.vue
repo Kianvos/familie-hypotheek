@@ -195,8 +195,8 @@ const full = computed(() => loan.value?.depot_mode === 'full')
             <div class="progress"><div :style="progressWidth(loan)"></div></div>
             <p v-if="loan.depot_settlement === 'next'" class="notice">
                 Het saldo bestaat uit {{ euro(loan.depot_available) }} voor opnames en
-                <b>{{ euro(loan.depot_held) }} bijgeschreven rente</b>. Deze rente telt mee tot de volgende
-                betaling en wordt dan van die betaling afgetrokken.
+                <b>{{ euro(loan.depot_held) }} bijgeschreven rente</b>. Deze rente telt mee tot de betaling
+                waarmee ze wordt verrekend.
             </p>
             <p class="foot muted">
                 {{
@@ -308,7 +308,14 @@ const full = computed(() => loan.value?.depot_mode === 'full')
                 </table>
             </div>
             <p class="muted foot">
-                De schatting gebruikt de jaarrente gedeeld door twaalf en weegt het saldo per kalenderdag.
+                <template v-if="loan.combine_first_payment">
+                    De rente over de startmaand telt mee bij de eerste volledige termijn. Voor de startmaand
+                    tellen de werkelijke dagen, daarna rekenen we met 30 dagen per maand en 360 dagen per
+                    jaar.
+                </template>
+                <template v-else>
+                    De schatting gebruikt de jaarrente gedeeld door twaalf en weegt het saldo per kalenderdag.
+                </template>
                 <template v-if="full"
                     >Het maandbedrag is de aflossing plus rente, verminderd met de depotvergoeding.</template
                 >

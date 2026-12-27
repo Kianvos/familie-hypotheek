@@ -37,6 +37,7 @@ export type Row = {
     paused: boolean
     payment_status: 'scheduled' | 'open' | 'paid' | 'review' | 'none'
     calculated_interest: number
+    carried_interest: number | null
     calculated_credit: number
     depot_balance: number
     depot_earned: number
@@ -89,6 +90,7 @@ export type Loan = {
     start: string
     day: number
     arrears: boolean
+    combine_first_payment: boolean
     automatic: boolean
     gift_mode: GiftMode
     terms: string | null

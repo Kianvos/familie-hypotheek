@@ -85,13 +85,22 @@ watch(year, () => (expanded.value = ''))
                     @click="expanded = expanded === r.period ? '' : r.period"
                 >
                     <b class="month">{{ month(r.period).split(' ')[0] }}</b>
-                    <span class="due"><span>Vervalt op </span>{{ displayDate(r.date) }}</span>
+                    <span v-if="r.carried_interest !== null" class="due">Geen vervaldag</span>
+                    <span v-else class="due"><span>Vervalt op </span>{{ displayDate(r.date) }}</span>
                     <strong class="amount">{{ euro(r.net_amount) }}</strong>
                     <span v-if="family" class="given">{{ r.gifted ? euro(r.gifted) : '—' }}</span>
                     <MonthStatus :row="r" />
                     <ChevronDown class="toggle" :size="17" />
                 </button>
                 <div v-if="expanded === r.period" class="expanded-row">
+                    <p v-if="r.carried_interest !== null" class="muted">
+                        De rente van {{ euro(r.carried_interest) }} over de startmaand valt onder de eerste
+                        volledige termijn.
+                    </p>
+                    <p v-else-if="loan.combine_first_payment && r === loan.schedule[1]" class="muted">
+                        De berekende rente is inclusief {{ euro(loan.schedule[0].carried_interest!) }} over
+                        {{ month(loan.start) }}.
+                    </p>
                     <div class="facts three">
                         <div><small>Rente</small>{{ euro(r.interest) }}</div>
                         <div><small>Aflossing</small>{{ euro(r.amount - r.interest) }}</div>
@@ -101,7 +110,9 @@ watch(year, () => (expanded.value = ''))
                             }}</small
                             >{{ displayDate(entries.get(r.payment_id)!.date, true) }}
                         </div>
-                        <div v-else><small>Vervaldag</small>{{ displayDate(r.date, true) }}</div>
+                        <div v-else-if="r.carried_interest === null">
+                            <small>Vervaldag</small>{{ displayDate(r.date, true) }}
+                        </div>
                         <div v-if="family">
                             <small>Geschonken</small>{{ euro(r.gifted)
                             }}<template v-if="r.gift_target"> van {{ euro(r.gift_target) }}</template>
@@ -116,6 +127,9 @@ watch(year, () => (expanded.value = ''))
                             <div><small>Brutotermijn</small>{{ euro(r.amount) }}</div>
                             <div v-if="loan.depot_settlement === 'next'">
                                 <small>Bijschrijving einde maand</small>{{ euro(r.depot_earned) }}
+                                <small v-if="r.depot_earned && r.settles_at">
+                                    Verrekening op {{ displayDate(r.settles_at) }}
+                                </small>
                             </div>
                             <div><small>Verrekende rente</small>{{ euro(0 - r.depot_credit) }}</div>
                             <div>

@@ -163,7 +163,7 @@ const year = ref(years.value.includes(today.value.slice(0, 4)) ? today.value.sli
                     <tbody>
                         <tr v-for="r in loan.schedule.filter((r) => r.period.startsWith(year))">
                             <td>{{ month(r.period) }}</td>
-                            <td>{{ displayDate(r.date) }}</td>
+                            <td>{{ r.carried_interest === null ? displayDate(r.date) : '—' }}</td>
                             <td>{{ euro(r.interest) }}</td>
                             <td>{{ euro(r.amount - r.interest) }}</td>
                             <td v-if="loan.depot_mode === 'full'">{{ euro(r.depot_credit) }}</td>
@@ -175,6 +175,10 @@ const year = ref(years.value.includes(today.value.slice(0, 4)) ? today.value.sli
                 </table>
             </div>
             <p class="muted foot">
+                <template v-if="loan.combine_first_payment">
+                    De rente over de startmaand valt onder de eerste volledige termijn. Daarna rekenen we met
+                    30 dagen per maand en 360 dagen per jaar.
+                </template>
                 <template v-if="loan.depot_total"
                     >Opnames en extra aflossingen tellen mee vanaf de boekingsdatum.
                     <template v-if="loan.depot_mode === 'full'"
@@ -182,8 +186,9 @@ const year = ref(years.value.includes(today.value.slice(0, 4)) ? today.value.sli
                     ></template
                 >
                 <template v-else
-                    >De prognose rekent met volledige maanden. Extra aflossingen werken door vanaf de volgende
-                    rentemaand.</template
+                    ><template v-if="!loan.combine_first_payment"
+                        >De prognose rekent met volledige maanden. </template
+                    >Extra aflossingen werken door vanaf de volgende rentemaand.</template
                 >
                 Geregistreerde termijnen tonen de ingevoerde bedragen.
             </p>

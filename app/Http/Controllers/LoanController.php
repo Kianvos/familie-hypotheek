@@ -18,6 +18,7 @@ class LoanController extends Controller
             'address' => 'nullable|string|max:180', 'reference' => 'nullable|string|max:60',
             'terms' => 'nullable|string|max:2000', 'share' => 'required|integer|between:0,100',
             'day' => 'required|integer|between:1,31', 'arrears' => 'required|boolean',
+            'combine_first_payment' => 'sometimes|boolean',
             'automatic' => 'required|boolean', 'gift_mode' => 'required|in:none,interest,principal,both',
         ]);
     }
@@ -72,7 +73,7 @@ class LoanController extends Controller
             'lenders' => 'required|array|list|min:1|max:2', 'lenders.*' => 'required|string|max:100',
         ]);
 
-        return $ledger->withLoan($request->user(), $loan, function (Loan $loan) use ($request, $base, $data) {
+        return $ledger->withLoan($request->user(), $loan, function (Loan $loan) use ($request, $base, $data, $ledger) {
             abort_unless($loan->owner_id === $request->user()->id, 403);
             if ($loan->kind === 'bank') {
                 abort_if(count($data['lenders']) !== 1, 422);
@@ -101,6 +102,9 @@ class LoanController extends Controller
                 $base['auto_from'] = $request->boolean('catch_up') ? $loan->start : today()->toDateString();
             }
             $loan->update($base);
+            if ($loan->wasChanged('combine_first_payment')) {
+                $ledger->rescheduleFirstPayment($loan);
+            }
             if ($request->boolean('retroactive')) {
                 $loan->entries()->whereIn('kind', ['payment', 'extra'])->update(['gift_mode' => $loan->gift_mode]);
             }

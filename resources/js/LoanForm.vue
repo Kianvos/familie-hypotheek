@@ -49,6 +49,7 @@ const f = reactive({
     start: loan?.start || today.value.slice(0, 7) + '-01',
     day: loan?.day || 1,
     arrears: loan?.arrears ?? true,
+    combine_first_payment: loan?.combine_first_payment ?? false,
     automatic: loan?.automatic ?? false,
     gift_mode: (loan?.gift_mode || 'none') as GiftMode,
     terms: loan?.terms || '',
@@ -64,6 +65,12 @@ const duration = computed({
     },
 })
 const bank = computed(() => f.kind === 'bank')
+const partialMonth = computed(() => f.start && !f.start.endsWith('-01'))
+const combined = computed(() => Boolean(partialMonth.value && f.combine_first_payment))
+const recalculate = computed(() => loan && combined.value !== loan.combine_first_payment)
+const deferredCredit = computed(() =>
+    loan ? loan.depot_settlement === 'next' : f.depot && f.depotMode === 'full' && f.settlement === 'next',
+)
 const roleList = ['borrower', 'lender'] as const
 const people = (r: Role) => (r === 'borrower' ? f.borrowers : f.lenders)
 const locked = (r: Role, i: number) => {
@@ -89,6 +96,7 @@ function submit() {
         loan ? 'loans/' + loan.id : 'loans',
         {
             ...f,
+            combine_first_payment: combined.value,
             rate: cents(f.rate),
             principal: amount,
             initial_draw: f.depot ? amount - cents(f.depotTotal) : amount,
@@ -96,7 +104,11 @@ function submit() {
             depot_settlement: f.settlement,
             depot_rate: f.depot ? cents(f.depotRate) : 0,
         },
-        loan ? 'Afspraken bijgewerkt' : 'Hypotheek toegevoegd',
+        recalculate.value
+            ? 'Betalingen vanaf de startdatum herberekend'
+            : loan
+              ? 'Afspraken bijgewerkt'
+              : 'Hypotheek toegevoegd',
         (result) => {
             if (loan) return
             history.pushState(
@@ -116,6 +128,7 @@ const firstBill = computed(() => {
     const d = new Date(f.start + 'T12:00:00')
     if (!f.start || !f.day) return ''
     d.setDate(1)
+    if (combined.value) d.setMonth(d.getMonth() + 1)
     if (f.arrears) d.setMonth(d.getMonth() + 1)
     d.setDate(Math.min(f.day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
     return new Date(Math.max(+d, +new Date(f.start + 'T12:00:00'))).toLocaleDateString('nl-NL', {
@@ -277,6 +290,24 @@ const firstBill = computed(() => {
                     </select></label
                 >
             </div>
+            <template v-if="partialMonth">
+                <label class="check">
+                    <input type="checkbox" v-model="f.combine_first_payment" />
+                    Startmaand en eerste volledige maand samen betalen
+                </label>
+                <small v-if="combined">
+                    De eerste termijn valt op {{ firstBill }}. Voor de startmaand betaal je dan alleen rente
+                    over de werkelijke dagen. Daarna rekenen we met 30 dagen per maand en 360 dagen per jaar.
+                    <template v-if="deferredCredit">
+                        De depotvergoedingen van beide maanden worden samen verrekend bij de
+                        {{ f.arrears ? 'eerste' : 'tweede' }} betaling.
+                    </template>
+                </small>
+                <small v-if="recalculate" class="notice">
+                    Bij opslaan berekent Huisboek het schema en alle onbevestigde automatische betalingen
+                    opnieuw vanaf de startdatum. Handmatige en bevestigde betalingen blijven staan.
+                </small>
+            </template>
             <label class="check"
                 ><input type="checkbox" v-model="f.automatic" />Maandbetalingen automatisch registreren</label
             >
@@ -284,9 +315,8 @@ const firstBill = computed(() => {
                 >Elke maand op dag {{ f.day }}.
                 {{
                     !loan
-                        ? 'De eerste boeking valt op ' +
-                          firstBill +
-                          '. Ook eerdere termijnen worden ingevuld.'
+                        ? (combined ? '' : 'De eerste boeking valt op ' + firstBill + '. ') +
+                          'Ook eerdere termijnen worden ingevuld.'
                         : ''
                 }}
                 Controleer boekingen met je bankafschrift. Huisboek maakt geen geld over.</small

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Loan;
 use App\Services\LoanLedger;
 use App\Services\Timeline;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
 class EntryController extends Controller
@@ -39,6 +38,7 @@ class EntryController extends Controller
                 abort_if(! $loan->fullDebt() && ($data['depot_credit'] ?? 0), 422, 'Dit leningdeel heeft geen depotvergoeding.');
                 $row = collect($timeline->schedule($loan))->firstWhere('period', $data['period']);
                 abort_unless($row && ($previous || ! $row['paid']), 422, 'Deze termijn is al geregistreerd of valt buiten de looptijd.');
+                abort_if($row['carried_interest'] !== null, 422, 'De rente over de startmaand valt onder de eerste volledige termijn.');
                 abort_if($data['period'] > substr($data['date'], 0, 7), 422, 'De betaalmaand ligt vóór de termijn.');
             } else {
                 $data['interest'] = 0;
@@ -48,10 +48,7 @@ class EntryController extends Controller
                 abort_if($loan->kind === 'bank', 422, 'Voor het bankdeel kun je geen schenking boeken.');
                 $this->checkGiftPeriod($loan, $data['gift_period'] ?? null, $timeline);
             } elseif ($kind === 'draw') {
-                $changes = $loan->changes ?? [];
-                $end = $changes ? max(array_keys($changes)) : substr($loan->start, 0, 7);
-                $length = $changes[$end]['months'] ?? $loan->months;
-                abort_if($data['date'] >= CarbonImmutable::parse($end.'-01')->addMonths($length)->toDateString(), 422, 'Deze opname valt na de looptijd.');
+                abort_if(substr($data['date'], 0, 7) > $loan->lastPeriod(), 422, 'Deze opname valt na de looptijd.');
                 abort_if($loan->entries->where('kind', 'draw')->sum('amount') + $data['amount'] - ($previous?->amount ?? 0) > $loan->depotTotal(), 422, 'Deze opname is hoger dan het resterende bouwdepot.');
             } else {
                 abort_if($ledger->balance($loan) + ($previous?->repayment() ?? 0) < $data['amount'] - $data['interest'], 422, 'Je kunt niet meer aflossen dan de restschuld.');

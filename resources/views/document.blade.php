@@ -18,6 +18,9 @@
 <tr><td>Hoofdsom / start</td><td>{{ $euro($loan->principal) }} &nbsp; / &nbsp; {{ $date($loan->start) }}</td></tr>
 <tr><td>Oorspronkelijk</td><td>{{ $method }} · {{ $loan->months }} maanden · {{ $pct($loan->rate) }} per jaar</td></tr>
 </table>
+@if($loan->combinesFirstPayment() && in_array($type, ['schema', 'lening', 'rente', 'depot']))
+<p>De eerste volledige termijn bevat ook de rente over de werkelijke dagen van de startmaand. De looptijd begint bij de eerste volledige maand. Voor de renteberekening telt een volledige maand 30 dagen en een jaar 360 dagen.</p>
+@endif
 @endif
 @if($type==='schenkingen')
 <h2>Schenkingen per datum</h2>
@@ -84,12 +87,12 @@
 @elseif($type==='schema')
 <h2>Maandtermijnen en verwachte restschuld</h2>
 <p>De prognose gebruikt het jaarpercentage gedeeld door twaalf. De laatste termijn corrigeert afronding. Geregistreerde termijnen volgen de administratie.
-@if($loan->depotTotal())De berekening weegt het saldo per kalenderdag. Opnames en extra aflossingen tellen mee vanaf de boekingsdatum. @if($loan->fullDebt())De depotvergoeding is al van het maandbedrag afgetrokken.@endif
+@if($loan->depotTotal())@unless($loan->combinesFirstPayment())De berekening weegt het saldo per kalenderdag. @endunless Opnames en extra aflossingen tellen mee vanaf de boekingsdatum. @if($loan->fullDebt())De depotvergoeding is al van het maandbedrag afgetrokken.@endif
 @else Extra aflossingen werken door vanaf de eerstvolgende volledige rentemaand. @endif</p>
 <table class="compact">
 <thead><tr><th>Termijn</th><th>Vervaldag</th><th>Rente</th><th>Aflossing</th>@if($loan->fullDebt())<th>Verrekend</th>@endif<th>Bedrag</th><th>Restschuld</th></tr></thead>
 @foreach($schedule as $row)
-<tr><td>{{ $row['period'] }}</td><td>{{ $date($row['date']) }}</td><td>{{ $euro($row['interest']) }}</td><td>{{ $euro($row['amount']-$row['interest']) }}</td>@if($loan->fullDebt())<td>{{ $euro($row['depot_credit']) }}</td>@endif<td>{{ $euro($row['net_amount']) }}</td><td>{{ $euro($row['balance']) }}</td></tr>
+<tr><td>{{ $row['period'] }}</td><td>{{ $row['carried_interest'] === null ? $date($row['date']) : '—' }}</td><td>{{ $euro($row['interest']) }}</td><td>{{ $euro($row['amount']-$row['interest']) }}</td>@if($loan->fullDebt())<td>{{ $euro($row['depot_credit']) }}</td>@endif<td>{{ $euro($row['net_amount']) }}</td><td>{{ $euro($row['balance']) }}</td></tr>
 @endforeach</table>
 @elseif($type==='aangifte')
 <h2>Gegevens voor je aangifte inkomstenbelasting</h2>

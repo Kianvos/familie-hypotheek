@@ -15,35 +15,39 @@ class Timeline
         $depot = $loan->depotTotal();
         $full = $loan->fullDebt();
         $deferred = $loan->deferredCredit();
+        $combined = $loan->combinesFirstPayment();
+        $carriedInterest = $carriedCredit = 0;
         $unsettled = [];
         $previousCredit = 0;
         $payments = $loan->entries->where('kind', 'payment')->keyBy('period');
         $movements = $loan->entries->whereIn('kind', ['draw', 'extra'])->sortBy('date')->values();
         $cursor = 0;
         $rate = $loan->rate;
-        $end = $loan->months;
+        $end = $loan->scheduleMonthsFrom($period->format('Y-m'));
         $pause = 0;
         $recalculate = true;
         $rows = [];
         for ($i = 0; $i < $end; $i++, $period = $period->addMonth()) {
             $key = $period->format('Y-m');
+            $partial = $combined && $i === 0;
             $bill = $loan->arrears ? $period->addMonth() : $period;
             $due = max($loan->start, $bill->day(min($loan->day, $bill->daysInMonth))->toDateString());
             $change = $loan->changes[$key] ?? null;
             if ($change) {
                 $rate = $change['rate'];
-                $end = $i + $change['months'];
+                $end = $i + $loan->scheduleMonthsFrom($key);
                 $pause = $change['pause'];
                 $recalculate = true;
             }
 
-            if ($balance === 0 && ! isset($movements[$cursor]) && ! $payments->has($key) && ! $depot) {
+            if ($balance === 0 && ! $carriedInterest && ! isset($movements[$cursor]) && ! $payments->has($key) && ! $depot) {
                 break;
             }
-            // For a depot, weight each balance by its actual days in the month. A draw
-            // counts from the booking day, either on the debt or on the interest credit.
-            $days = $period->daysInMonth;
-            $activeDays = $i === 0 && $loan->depotTotal() ? $days + 1 - (int) substr($loan->start, 8) : $days;
+            // Combined payments use actual days / 360 for the opening period and
+            // 30 / 360 thereafter. Booking and settlement dates stay on the calendar.
+            $days = $combined ? 30 : $period->daysInMonth;
+            $lastDay = $partial ? $period->daysInMonth : $days;
+            $activeDays = $i === 0 && ($partial || $loan->depotTotal()) ? $lastDay + 1 - (int) substr($loan->start, 8) : $days;
             $debtDays = $balance * $activeDays;
             $depotDays = $depot * $activeDays;
             $monthEnd = $period->endOfMonth()->toDateString();
@@ -54,7 +58,8 @@ class Timeline
                 $earned = $this->depotInterest($depot + array_sum($unsettled), $activeDays, $days, $loan->depot_rate);
                 foreach ($unsettled as $date => $amount) {
                     if ($date <= $monthEnd) {
-                        $earned -= $this->depotInterest($amount, $days - (int) substr($date, 8), $days, $loan->depot_rate);
+                        $daysAfter = $date === $monthEnd ? 0 : max(0, $days - (int) substr($date, 8));
+                        $earned -= $this->depotInterest($amount, $daysAfter, $days, $loan->depot_rate);
                         unset($unsettled[$date]);
                     }
                 }
@@ -62,7 +67,7 @@ class Timeline
             $movementTotal = 0;
             while (isset($movements[$cursor]) && substr($movements[$cursor]->date, 0, 7) === $key) {
                 $movement = $movements[$cursor++];
-                $remainingDays = $days + 1 - (int) substr($movement->date, 8);
+                $remainingDays = $lastDay + 1 - min($lastDay, (int) substr($movement->date, 8));
                 $delta = -$movement->amount;
                 if ($movement->kind === 'draw') {
                     $depot -= $movement->amount;
@@ -79,18 +84,18 @@ class Timeline
             }
             $left = $end - $i;
             $monthlyRate = $rate / 120000;
-            $interest = $calculated = (int) round(max(0, $debtDays) * $rate / (120000 * $days));
+            $interest = (int) round(max(0, $debtDays) * $rate / (120000 * $days));
             $settlesOn = null;
             if ($deferred) {
                 $earned = max(0, $earned);
-                $followingMonth = $period->addMonth();
-                $settlingPeriod = $loan->arrears ? $key : $followingMonth->format('Y-m');
-                $settlement = $payments->get($settlingPeriod);
+                $followingMonth = $period->addMonths($partial ? 2 : 1);
+                $settlingPeriod = $loan->arrears ? $followingMonth->subMonth() : $followingMonth;
+                $settlement = $payments->get($settlingPeriod->format('Y-m'));
                 $settlesOn = $settlement?->date ?? $followingMonth->day(min($loan->day, $followingMonth->daysInMonth))->toDateString();
-                $credit = $loan->arrears ? $earned : $previousCredit;
-                $previousCredit = $earned;
+                $credit = $earned;
                 if ($settlement?->confirmed) {
-                    $earned = $settlement->depot_credit;
+                    // A single confirmed credit can cover both opening months.
+                    $earned = $partial ? min($earned, $settlement->depot_credit) : max(0, $settlement->depot_credit - $carriedCredit);
                 }
                 if ($settlesOn > $monthEnd && $earned) {
                     $unsettled[$settlesOn] = ($unsettled[$settlesOn] ?? 0) + $earned;
@@ -98,13 +103,27 @@ class Timeline
             } else {
                 $credit = $full ? (int) round(max(0, $depotDays) * $loan->depot_rate / (120000 * $days)) : 0;
             }
-            if ($recalculate) {
+            if ($partial) {
+                $carriedInterest = $interest;
+                $carriedCredit = $credit;
+                $interest = $credit = 0;
+            } else {
+                $interest += $carriedInterest;
+                $credit += $carriedCredit;
+                $carriedInterest = $carriedCredit = 0;
+            }
+            $calculated = $interest;
+            if ($deferred && ! $loan->arrears) {
+                [$credit, $previousCredit] = [$previousCredit, $credit];
+            }
+            if ($recalculate && ! $partial) {
                 $fixed = (int) round($balance / $left);
                 $annuity = $rate === 0 ? $fixed :
                     (int) round($balance * $monthlyRate / (1 - (1 + $monthlyRate) ** (-$left)));
                 $recalculate = false;
             }
             $principal = match (true) {
+                $partial => 0,
                 $left === 1 => $balance,
                 $pause > 0, $loan->method === 'interest' => 0,
                 $loan->method === 'linear' => $fixed,
@@ -125,11 +144,12 @@ class Timeline
                 'depot_credit' => $posted?->depot_credit ?? $credit,
                 'net_amount' => $posted?->netAmount() ?? ($principal + $interest - $credit),
                 'interest' => $interest, 'balance' => $balance, 'rate' => $rate, 'paid' => $posted !== null,
+                'carried_interest' => $partial ? $carriedInterest : null,
                 'calculated_interest' => $calculated, 'calculated_credit' => $credit, 'depot_balance' => $depot + array_sum($unsettled),
                 'depot_earned' => $earned, 'credited_at' => $deferred ? $monthEnd : null, 'settles_at' => $settlesOn,
                 'paused' => $pause > 0,
             ];
-            if ($pause > 0 && --$pause === 0) {
+            if (! $partial && $pause > 0 && --$pause === 0) {
                 $recalculate = true;
             }
         }

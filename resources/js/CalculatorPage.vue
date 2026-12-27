@@ -13,7 +13,10 @@ const amount = ref(100000),
 function fill() {
     amount.value = (loan.value?.balance ?? 10000000) / 100
     apr.value = loan.value ? currentRate(loan.value) / 100 : 3.5
-    months.value = Math.max(1, loan.value?.schedule.filter((r) => !r.paid).length ?? 360)
+    months.value = Math.max(
+        1,
+        loan.value?.schedule.filter((r) => !r.paid && r.carried_interest === null).length ?? 360,
+    )
     method.value = loan.value?.method || 'annuity'
     extra.value = 0
 }
