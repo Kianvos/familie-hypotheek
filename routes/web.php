@@ -6,12 +6,14 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\EntryController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('login');
 
 Route::prefix('api')->group(function () {
     Route::get('/state', [AccountController::class, 'state']);
+    Route::post('/two-factor/challenge', [TwoFactorController::class, 'challenge'])->middleware('throttle:two-factor');
     Route::middleware('throttle:10,1')->group(function () {
         Route::post('/login', [AccountController::class, 'login']);
         Route::post('/register', [AccountController::class, 'register']);
@@ -21,10 +23,16 @@ Route::prefix('api')->group(function () {
     Route::middleware('auth')->group(function () {
         Route::post('/logout', [AccountController::class, 'logout']);
         Route::post('/profile', [AccountController::class, 'profile'])->middleware('throttle:10,1');
+        Route::prefix('two-factor')->middleware('throttle:two-factor')->group(function () {
+            Route::post('/setup', [TwoFactorController::class, 'setup']);
+            Route::post('/confirm', [TwoFactorController::class, 'confirm']);
+            Route::post('/manage', [TwoFactorController::class, 'manage']);
+        });
         Route::post('/join', [AccessController::class, 'join'])->middleware('throttle:10,1');
         Route::post('/partner', [PartnerController::class, 'manage'])->middleware('throttle:10,1');
         Route::post('/partner/accept', [PartnerController::class, 'accept'])->middleware('throttle:10,1');
         Route::post('/loans', [LoanController::class, 'store']);
+        Route::get('/documents/jaar', [DocumentController::class, 'combined'])->middleware('throttle:40,1');
         Route::prefix('loans/{loan}')->whereNumber('loan')->group(function () {
             Route::post('/', [LoanController::class, 'update']);
             Route::delete('/', [LoanController::class, 'destroy']);

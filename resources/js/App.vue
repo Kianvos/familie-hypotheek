@@ -102,6 +102,12 @@ function navigate(id: string) {
     go(id)
 }
 watch(page, closeMenus)
+function loadPortal() {
+    return run(async () => {
+        await refresh(true)
+        ready.value = true
+    })
+}
 watch(
     [title, guest],
     () =>
@@ -113,10 +119,7 @@ watch(
 onMounted(async () => {
     readHash()
     window.addEventListener('hashchange', readHash)
-    await run(async () => {
-        await refresh(true)
-        ready.value = true
-    })
+    await loadPortal()
     if (invite.value && user.value && !guest.value)
         openModal(user.value.demo && invitationInfo.value && !invitationInfo.value.demo ? 'register' : 'join')
     window.addEventListener('focus', () => {
@@ -128,7 +131,7 @@ onMounted(async () => {
     <div v-if="!ready" class="loader">
         <img width="42" src="/logo.svg" alt="Huisboek" />
         <div v-if="error" class="error">
-            {{ error }} <button @click="refresh(true).then(() => (ready = true))">Opnieuw laden</button>
+            {{ error }} <button @click="loadPortal">Opnieuw laden</button>
         </div>
     </div>
     <HomePage v-else-if="guest && !authPage" />

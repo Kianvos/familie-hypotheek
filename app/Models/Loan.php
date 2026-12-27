@@ -49,10 +49,12 @@ class Loan extends Model
     }
 
     /** Access is per loan. A family link never grants access to the bank loan. */
-    public static function visibleTo(User $user): Builder
+    public static function visibleTo(User $user, ?string $role = null): Builder
     {
-        return self::whereHas('participants', fn (Builder $member) => $member->whereIn('user_id', $user->household())->where(fn (Builder $role) => $role->where('role', 'borrower')->orWhere('loans.kind', 'family')
-        )
+        return self::whereHas('participants', fn (Builder $member) => $member
+            ->whereIn('user_id', $user->household())
+            ->when($role, fn (Builder $query) => $query->where('role', $role))
+            ->where(fn (Builder $query) => $query->where('role', 'borrower')->orWhere('loans.kind', 'family'))
         );
     }
 

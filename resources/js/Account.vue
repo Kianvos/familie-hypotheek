@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Link2, LogOut, UsersRound } from 'lucide-vue-next'
+import { nextTick, ref } from 'vue'
+import { Link2, LogOut, ShieldCheck, UsersRound } from 'lucide-vue-next'
 import {
     type Role,
     user,
@@ -11,6 +11,11 @@ import {
     invitationInfo,
     authPage,
     save,
+    api,
+    run,
+    refresh,
+    closeModal,
+    notify,
     go,
     error,
     busy,
@@ -20,11 +25,19 @@ import {
 const props = defineProps<{ mode: 'auth' | 'settings' | 'register' | 'login' | 'profile' }>()
 const registering = ref(props.mode === 'register' || (props.mode === 'auth' && authPage.value === 'register'))
 const editing = props.mode === 'profile'
+const challenge = ref(false),
+    code = ref(''),
+    codeField = ref<HTMLInputElement>()
 const name = ref(editing ? user.value?.name : ''),
     email = ref(''),
     password = ref(''),
     current = ref('')
 const preference = ref<Role>(editing ? role.value : invitationInfo.value?.role || 'borrower')
+function backToLogin() {
+    challenge.value = false
+    code.value = ''
+    error.value = ''
+}
 function submit() {
     if (editing)
         return save(
@@ -38,15 +51,35 @@ function submit() {
             'Account bijgewerkt',
             () => (role.value = preference.value),
         )
-    save(
-        registering.value ? 'register' : 'login',
-        { name: name.value, role: preference.value, email: email.value, password: password.value },
-        registering.value ? 'Je account is aangemaakt' : 'Welkom terug',
-        () => {
-            if (invite.value) openModal('join')
-            else go('overzicht')
-        },
-    )
+    run(async () => {
+        const result = challenge.value
+            ? await api('two-factor/challenge', { code: code.value })
+            : await api(registering.value ? 'register' : 'login', {
+                  name: name.value,
+                  role: preference.value,
+                  email: email.value,
+                  password: password.value,
+              })
+        password.value = ''
+        code.value = ''
+        if (result.two_factor_required) {
+            challenge.value = true
+            await nextTick()
+            codeField.value?.focus()
+            return
+        }
+        await refresh()
+        closeModal()
+        notify(
+            registering.value
+                ? 'Je account is aangemaakt'
+                : result.recovered
+                  ? 'Ingelogd met een herstelcode'
+                  : 'Welkom terug',
+        )
+        if (invite.value) openModal('join')
+        else go(result.recovered ? 'instellingen' : 'overzicht')
+    })
 }
 </script>
 <template>
@@ -67,6 +100,28 @@ function submit() {
                     <button class="primary" @click="openModal('register')">Account aanmaken</button
                     ><button class="secondary" @click="openModal('login')">Inloggen</button>
                 </div>
+            </template>
+        </section>
+        <section v-if="!user.demo" class="panel block">
+            <div class="section-title">
+                <h2>Tweestapsverificatie (2FA)</h2>
+                <span class="status">{{ user.two_factor ? 'Ingeschakeld' : 'Uitgeschakeld' }}</span>
+            </div>
+            <template v-if="user.two_factor">
+                <p>Je logt in met je wachtwoord en een code uit je authenticator-app.</p>
+                <p v-if="user.recent_recovery" class="notice">
+                    Je gebruikte een herstelcode. Je kunt binnen vijf minuten met je wachtwoord nieuwe
+                    herstelcodes maken of 2FA uitschakelen om een andere telefoon te koppelen.
+                </p>
+                <p>Nog {{ user.recovery_remaining }} van de 8 herstelcodes beschikbaar.</p>
+                <div class="actions wrap">
+                    <button class="secondary" @click="openModal('replace')">Nieuwe herstelcodes</button>
+                    <button class="link red" @click="openModal('disable')">2FA uitschakelen</button>
+                </div>
+            </template>
+            <template v-else>
+                <p>Beveilig je account met een extra code uit een authenticator-app op je telefoon.</p>
+                <button class="secondary" @click="openModal('setup')"><ShieldCheck />2FA inschakelen</button>
             </template>
         </section>
         <section class="panel block">
@@ -119,11 +174,27 @@ function submit() {
             <a href="#" class="brand" aria-label="Huisboek startpagina"
                 ><img src="/logo.svg" alt="" />Huisboek</a
             >
-            <h1>{{ registering ? 'Account aanmaken' : 'Inloggen' }}</h1>
+            <h1>{{ challenge ? 'Tweestapsverificatie' : registering ? 'Account aanmaken' : 'Inloggen' }}</h1>
             <p v-if="invite">
                 Na het inloggen kun je de {{ invitationInfo?.partner ? 'partneruitnodiging' : 'uitnodiging'
                 }}{{ invitationInfo ? ' van ' + invitationInfo.name : '' }} accepteren.
             </p>
+        </template>
+        <template v-if="challenge">
+            <p>
+                Vul de zescijferige code uit je authenticator-app in. Geen toegang tot je telefoon? Gebruik
+                een eenmalige herstelcode.
+            </p>
+            <label
+                >Appcode of herstelcode
+                <input
+                    ref="codeField"
+                    v-model.trim="code"
+                    autocomplete="one-time-code"
+                    maxlength="32"
+                    required
+                />
+            </label>
         </template>
         <template v-if="registering || editing">
             <label
@@ -141,7 +212,7 @@ function submit() {
                 </select></label
             >
         </template>
-        <label v-if="!editing"
+        <label v-if="!editing && !challenge"
             >E-mailadres<input
                 v-model.trim="email"
                 type="email"
@@ -156,7 +227,7 @@ function submit() {
                 autocomplete="current-password"
                 :required="!!password"
         /></label>
-        <label
+        <label v-if="!challenge"
             >{{ editing ? 'Nieuw wachtwoord (optioneel)' : 'Wachtwoord'
             }}<input
                 type="password"
@@ -171,10 +242,13 @@ function submit() {
         <button class="primary" :disabled="busy">
             {{ editing ? 'Wijzigingen opslaan' : registering ? 'Account aanmaken' : 'Inloggen' }}
         </button>
+        <button v-if="challenge" type="button" class="link center" :disabled="busy" @click="backToLogin">
+            Terug naar inloggen
+        </button>
         <button
             type="button"
             class="link center"
-            v-if="!editing"
+            v-else-if="!editing"
             @click="
                 mode === 'auth'
                     ? ((registering = !registering), (error = ''))

@@ -10,6 +10,9 @@ export type User = {
     demo: boolean
     partner: string | null
     invited: boolean
+    two_factor: boolean
+    recovery_remaining: number
+    recent_recovery: boolean
 }
 export type Member = {
     id: number
@@ -92,6 +95,7 @@ export type Loan = {
     share: number
     participants: Member[]
     balance: number
+    balance_history: { period: string; balance: number; extra: number; draw: number }[]
     drawn: number
     agreed: number
     given: number
@@ -118,6 +122,9 @@ export type Modal =
     | 'alerts'
     | 'delete'
     | 'profile'
+    | 'setup'
+    | 'replace'
+    | 'disable'
     | 'partner'
 export const roleNames = { borrower: 'Leningnemer', lender: 'Geldgever' }
 export const methods = { annuity: 'Annuïtair', linear: 'Lineair', interest: 'Aflossingsvrij' }
@@ -355,7 +362,11 @@ export async function run(action: () => Promise<unknown>) {
     try {
         await action()
     } catch (e) {
-        error.value = e instanceof Error ? e.message : 'Er ging iets mis.'
+        error.value = !navigator.onLine
+            ? 'Geen internetverbinding. Controleer je verbinding en probeer het opnieuw.'
+            : e instanceof Error
+              ? e.message
+              : 'Er ging iets mis.'
     } finally {
         busy.value = false
     }

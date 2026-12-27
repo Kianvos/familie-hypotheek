@@ -1,16 +1,29 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Download, FileText, ExternalLink } from 'lucide-vue-next'
-import { loans, loanLabel, loanFilter, today, openModal } from './portal'
+import { ref, computed, watch } from 'vue'
+import { Download, Files, FileText, ExternalLink } from 'lucide-vue-next'
+import { loans, loanLabel, loanFilter, role, today, openModal } from './portal'
 const selected = ref(loans.value.find((l) => l.id === loanFilter.value)?.id || loans.value[0].id)
-const loan = computed(() => loans.value.find((l) => l.id === selected.value) || loans.value[0])
 const year = ref(Number(today.value.slice(0, 4)))
+const firstYear = computed(() => Math.min(...loans.value.map((l) => Number(l.start.slice(0, 4)))))
 const years = computed(() =>
     Array.from(
-        { length: Math.max(1, Number(today.value.slice(0, 4)) - Number(loan.value.start.slice(0, 4)) + 1) },
+        { length: Math.max(1, Number(today.value.slice(0, 4)) - firstYear.value + 1) },
         (_, i) => Number(today.value.slice(0, 4)) - i,
     ),
 )
+const until = computed(() => (year.value === years.value[0] ? today.value : year.value + '-12-31'))
+const parts = computed(() => loans.value.filter((l) => l.start <= until.value))
+const pendingParts = computed(() =>
+    parts.value.filter((l) => l.entries.some((e) => !e.confirmed && e.date <= until.value)),
+)
+const available = computed(() => (year.value === years.value[0] ? loans.value : parts.value))
+const loan = computed(() => available.value.find((l) => l.id === selected.value) || available.value[0])
+watch(years, (options) => {
+    if (!options.includes(year.value)) year.value = options[0]
+})
+watch(available, (options) => {
+    if (!options.some((l) => l.id === selected.value) && options.length) selected.value = options[0].id
+})
 const docs = computed(() => [
     ['jaar', 'Jaaroverzicht', 'Begin- en eindschuld, aflossingen en betaalde rente.'],
     [
@@ -44,22 +57,38 @@ const docs = computed(() => [
     <div class="stack">
         <div class="formgrid">
             <label
-                >Hypotheek<select v-model="selected" @change="year = years[0]">
-                    <option v-for="l in loans" :value="l.id">{{ loanLabel(l) }}</option>
-                </select></label
-            >
-            <label
                 >Belastingjaar<select v-model="year">
                     <option v-for="y in years" :value="y">{{ y }}</option>
                 </select></label
             >
+            <label
+                >Leningdeel voor losse documenten<select v-model="selected">
+                    <option v-for="l in available" :key="l.id" :value="l.id">{{ loanLabel(l) }}</option>
+                </select></label
+            >
         </div>
-        <div
-            v-if="loan.entries.some((e) => !e.confirmed && Number(e.date.slice(0, 4)) <= year)"
-            class="notice spread wrap"
-        >
-            <span>Onbevestigde betalingen ontbreken in de jaarcijfers.</span>
-            <button class="link" @click="openModal('confirm', loan.id)">Controleren</button>
+        <div v-if="parts.length" class="panel block">
+            <a class="row docrow" :href="'/api/documents/jaar?year=' + year + '&role=' + role" download>
+                <span class="icon-box green small"><Files /></span>
+                <div class="grow">
+                    <b>Gecombineerd jaaroverzicht {{ year }}</b>
+                    <small
+                        >{{ role === 'borrower' ? 'Geleend' : 'Uitgeleend' }} · {{ parts.length }}
+                        {{ parts.length === 1 ? 'leningdeel' : 'leningdelen' }} · Totalen en bedragen per
+                        leningdeel in één pdf.</small
+                    >
+                </div>
+                <Download :size="19" />
+            </a>
+            <div v-if="pendingParts.length" class="notice">
+                Onbevestigde betalingen ontbreken in de jaarcijfers.
+                <div v-for="part in pendingParts" :key="part.id" class="spread wrap">
+                    <span>{{ loanLabel(part) }}</span>
+                    <button class="link" @click="openModal('confirm', part.id, 0, until.slice(0, 7))">
+                        Controleren
+                    </button>
+                </div>
+            </div>
         </div>
         <div class="panel block">
             <div class="section-title">

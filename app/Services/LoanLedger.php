@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Entry;
 use App\Models\Loan;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class LoanLedger
@@ -63,6 +64,37 @@ class LoanLedger
             - $loan->entries->sum(fn (Entry $entry) => $entry->repayment());
     }
 
+    /**
+     * Month-end balances follow the dashboard, including registrations awaiting review.
+     *
+     * @return list<array{period: string, balance: int, extra: int, draw: int}>
+     */
+    private function balanceHistory(Loan $loan): array
+    {
+        $entries = $loan->entries->groupBy(fn (Entry $entry): string => substr($entry->date, 0, 7));
+        $balance = $loan->openingDebt();
+        $history = [];
+        $today = today();
+        for ($date = CarbonImmutable::parse($loan->start)->startOfMonth(); $date <= $today; $date = $date->addMonth()) {
+            $period = $date->format('Y-m');
+            $extra = $draw = 0;
+            foreach ($entries[$period] ?? [] as $entry) {
+                if ($entry->kind === 'extra') {
+                    $extra += $entry->amount;
+                } elseif ($entry->kind === 'draw') {
+                    $draw += $entry->amount;
+                }
+                $balance -= $entry->repayment();
+            }
+            if (! $loan->fullDebt()) {
+                $balance += $draw;
+            }
+            $history[] = ['period' => $period, 'balance' => $balance, 'extra' => $extra, 'draw' => $draw];
+        }
+
+        return $history;
+    }
+
     /** Reprice only unverified estimates. Never overwrite amounts checked against a statement. */
     public function refreshHistory(Loan $loan, bool $reprice = false): void
     {
@@ -110,6 +142,7 @@ class LoanLedger
             ...$loan->only(['id', 'kind', 'name', 'address', 'purpose', 'reference', 'principal', 'initial_draw', 'rate', 'months', 'method', 'start', 'day', 'arrears', 'automatic', 'gift_mode', 'share', 'terms']),
             'owner' => $user->id === $loan->owner_id, 'role' => $role,
             'participants' => $members, 'balance' => $this->balance($loan),
+            'balance_history' => $loan->start <= today()->toDateString() ? $this->balanceHistory($loan) : [],
             'drawn' => $loan->openingDebt() + ($loan->fullDebt() ? 0 : $used),
             'depot_total' => $loan->depotTotal(), 'depot_used' => $used, 'depot_remaining' => $available + $held,
             'depot_available' => $available, 'depot_held' => $held, 'depot_settlement' => $loan->depot_settlement,

@@ -138,6 +138,7 @@ const year = ref(years.value.includes(today.value.slice(0, 4)) ? today.value.sli
                 <button class="link" @click="go('documenten', loan.id)">Documenten</button>
             </div>
         </section>
+        <BalanceChart :loan="loan" />
         <section class="panel block">
             <div class="section-title">
                 <h2>Aflossingsschema</h2>

@@ -8,6 +8,7 @@ import {
     error,
     busy,
     selected as loan,
+    focusPeriod,
     entry,
     invite,
     openModal,
@@ -34,6 +35,7 @@ import {
     inspectInvitation,
 } from './portal'
 import Account from './Account.vue'
+import TwoFactorForm from './TwoFactorForm.vue'
 import GiftPeriod from './GiftPeriod.vue'
 import DepotForm from './DepotForm.vue'
 import LoanForm from './LoanForm.vue'
@@ -42,6 +44,9 @@ const titles = {
     login: 'Inloggen',
     register: 'Account aanmaken',
     profile: 'Account bewerken',
+    setup: 'Tweestapsverificatie',
+    replace: 'Nieuwe herstelcodes',
+    disable: 'Tweestapsverificatie uitschakelen',
     new: 'Hypotheek toevoegen',
     edit: 'Afspraken bewerken',
     payment: 'Betaling toevoegen',
@@ -87,7 +92,12 @@ function partnerLink() {
         await refresh()
     })
 }
-const unverified = computed(() => pending.value.filter((x) => !loan.value || x.loan.id === loan.value.id))
+const unverified = computed(() =>
+    pending.value.filter(
+        ({ loan: part, item }) =>
+            part.id === loan.value?.id && (!focusPeriod.value || item.date.slice(0, 7) <= focusPeriod.value),
+    ),
+)
 onMounted(() => {
     box.value?.showModal()
     document.body.classList.add('locked')
@@ -162,6 +172,10 @@ function accept() {
                 <button class="plain" @click="closeModal" aria-label="Sluiten"><X :size="21" /></button>
             </div>
             <Account v-if="modal === 'register' || modal === 'login' || modal === 'profile'" :mode="modal" />
+            <TwoFactorForm
+                v-else-if="modal === 'setup' || modal === 'replace' || modal === 'disable'"
+                :action="modal"
+            />
             <LoanForm v-else-if="modal === 'new' || modal === 'edit'" />
             <DepotForm v-else-if="modal === 'depot' && loan" :loan="loan" />
             <EntryForm v-else-if="['payment', 'extra', 'gift', 'draw', 'amend'].includes(modal)" />

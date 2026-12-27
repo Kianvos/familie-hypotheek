@@ -13,6 +13,35 @@ class LedgerTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_monthly_balances_use_booking_dates_and_keep_depot_modes_and_loan_parts_separate(): void
+    {
+        $this->travelTo('2026-07-12');
+        $user = User::factory()->create();
+        $family = Loan::factory()->create(['owner_id' => $user->id, 'initial_draw' => 10000000, 'automatic' => false]);
+        $bank = Loan::factory()->create(['owner_id' => $user->id, 'kind' => 'bank', 'initial_draw' => 10000000, 'depot_mode' => 'full', 'automatic' => false]);
+        Loan::factory()->create(['owner_id' => $user->id, 'start' => '2026-07-20']);
+        $family->entries()->createMany([
+            ['kind' => 'payment', 'date' => '2026-05-01', 'period' => '2026-04', 'amount' => 130000, 'interest' => 30000, 'confirmed' => false],
+            ['kind' => 'gift', 'date' => '2026-05-04', 'amount' => 30000],
+            ['kind' => 'extra', 'date' => '2026-07-02', 'amount' => 200000],
+            ['kind' => 'extra', 'date' => '2026-07-03', 'amount' => 100000],
+            ['kind' => 'draw', 'date' => '2026-07-12', 'amount' => 500000],
+        ]);
+        $bank->entries()->create(['kind' => 'draw', 'date' => '2026-05-17', 'amount' => 500000]);
+
+        $this->actingAs($user)->getJson('/api/state')->assertOk()
+            ->assertJsonPath('loans.0.balance_history', [
+                ['period' => '2026-04', 'balance' => 10000000, 'extra' => 0, 'draw' => 0],
+                ['period' => '2026-05', 'balance' => 9900000, 'extra' => 0, 'draw' => 0],
+                ['period' => '2026-06', 'balance' => 9900000, 'extra' => 0, 'draw' => 0],
+                ['period' => '2026-07', 'balance' => 10100000, 'extra' => 300000, 'draw' => 500000],
+            ])
+            ->assertJsonPath('loans.0.balance', 10100000)
+            ->assertJsonPath('loans.1.balance_history.1.draw', 500000)
+            ->assertJsonPath('loans.1.balance_history.3.balance', 12000000)
+            ->assertJsonPath('loans.2.balance_history', []);
+    }
+
     public function test_extra_payment_affects_closing_balance_first_and_then_the_next_full_interest_month(): void
     {
         $this->travelTo('2026-05-15');
