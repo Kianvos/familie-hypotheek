@@ -182,7 +182,7 @@ aside {
     overflow: auto;
 }
 .brandrow {
-    padding: 0 12px;
+    padding: 0 2px;
     justify-content: space-between;
     margin-bottom: 44px;
 }
@@ -196,6 +196,13 @@ aside {
 }
 .brand img {
     width: 37px;
+    flex-shrink: 0;
+}
+.brandrow .brand {
+    font-size: 1.15rem;
+}
+.brandrow .brand img {
+    width: 30px;
 }
 nav {
     display: flex;
@@ -1140,7 +1147,14 @@ details .formstack {
         padding: 6px 0;
     }
     .brandrow {
-        padding: 0 6px;
+        padding: 0;
+    }
+    .brandrow .brand {
+        font-size: 0.96rem;
+        gap: 7px;
+    }
+    .brandrow .brand img {
+        width: 26px;
     }
     .brand {
         font-size: 1.4rem;
@@ -1232,6 +1246,9 @@ details .formstack {
     }
     .mobilehead {
         margin-bottom: 21px;
+    }
+    .mobilehead .brand {
+        font-size: 1.05rem;
     }
     h1 {
         font-size: 1.5rem;

@@ -1,14 +1,14 @@
 @extends('document-layout')
 @section('content')
 @if($isGiftDocument)
-<header>Huisboek</header>
+<header>Familiehypotheek</header>
 <h1>{{ $title }}</h1>
 <table class="info">
 <tr><td>Schenker(s)</td><td>{{ $loan->names('lender') }}</td></tr>
 <tr><td>Ontvanger(s)</td><td>{{ $loan->names('borrower') }}</td></tr>
 </table>
 @else
-<header><span>{{ $loan->kind==='family'?'Familielening':'Banklening' }} &nbsp; {{ $loan->reference }}</span>Huisboek</header>
+<header><span>{{ $loan->kind==='family'?'Familielening':'Banklening' }} &nbsp; {{ $loan->reference }}</span>Familiehypotheek</header>
 <h1>{{ $title }}</h1>
 <p class="intro">{{ $loan->name }} @if($loan->address) · {{ $loan->address }} @endif</p>
 <table class="info">

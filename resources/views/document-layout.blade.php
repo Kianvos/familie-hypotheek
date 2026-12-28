@@ -29,7 +29,7 @@ td:first-child{color:#435c56}
 </style>
 </head>
 <body>
-<footer>Huisboek &nbsp; / &nbsp; {{ $footer }} &nbsp; / &nbsp; {{ now()->format('d-m-Y') }}</footer>
+<footer>Familiehypotheek &nbsp; / &nbsp; {{ $footer }} &nbsp; / &nbsp; {{ now()->format('d-m-Y') }}</footer>
 @yield('content')
 </body>
 </html>

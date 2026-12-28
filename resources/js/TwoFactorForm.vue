@@ -48,7 +48,7 @@ async function copyCodes() {
     <div v-if="codes.length" class="formstack">
         <h3>{{ action === 'setup' ? '2FA is ingeschakeld' : 'Je herstelcodes zijn vernieuwd' }}</h3>
         <p>
-            Bewaar deze codes op een veilige plek buiten Huisboek. Je ziet ze alleen nu. Zonder je telefoon
+            Bewaar deze codes op een veilige plek buiten Familiehypotheek. Je ziet ze alleen nu. Zonder je telefoon
             kun je per keer één herstelcode gebruiken om in te loggen.
         </p>
         <div class="codes notice">

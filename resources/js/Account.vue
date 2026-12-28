@@ -171,8 +171,8 @@ function submit() {
     </div>
     <form v-else @submit.prevent="submit" class="formstack">
         <template v-if="mode === 'auth'">
-            <a href="#" class="brand" aria-label="Huisboek startpagina"
-                ><img src="/logo.svg" alt="" />Huisboek</a
+            <a href="#" class="brand" aria-label="Familiehypotheek startpagina"
+                ><img src="/logo.svg" alt="" />Familiehypotheek</a
             >
             <h1>{{ challenge ? 'Tweestapsverificatie' : registering ? 'Account aanmaken' : 'Inloggen' }}</h1>
             <p v-if="invite">
@@ -255,7 +255,7 @@ function submit() {
                     : openModal(registering ? 'login' : 'register')
             "
         >
-            {{ registering ? 'Al een account? Log in' : 'Nieuw bij Huisboek? Maak een account' }}
+            {{ registering ? 'Al een account? Log in' : 'Nieuw bij Familiehypotheek? Maak een account' }}
         </button>
     </form>
 </template>

@@ -19,7 +19,7 @@ class TwoFactorAuthentication
     public function setup(User $user): array
     {
         $secret = $this->authenticator->generateSecretKey();
-        $uri = $this->authenticator->getQRCodeUrl('Huisboek', $user->email, $secret);
+        $uri = $this->authenticator->getQRCodeUrl('Familiehypotheek', $user->email, $secret);
         $writer = new Writer(new ImageRenderer(new RendererStyle(256), new SvgImageBackEnd));
 
         return ['secret' => $secret, 'qr' => 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($uri))];

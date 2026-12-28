@@ -13,7 +13,7 @@ td{padding:4pt 5pt}
 .total{background:#eff6f0;font-weight:bold}
 @endsection
 @section('content')
-<header><span>{{ $borrower ? 'Leningnemer' : 'Geldgever' }}</span>Huisboek</header>
+<header><span>{{ $borrower ? 'Leningnemer' : 'Geldgever' }}</span>Familiehypotheek</header>
 <h1>{{ $title }}</h1>
 <p class="intro">{{ $name }} &nbsp; · &nbsp; 01-01-{{ $year }} t/m {{ $date($until) }} &nbsp; · &nbsp; {{ $parts->count() }} {{ $parts->count() === 1 ? 'leningdeel' : 'leningdelen' }}</p>
 @if($parts->sum('pending'))

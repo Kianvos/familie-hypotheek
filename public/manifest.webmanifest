@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Huisboek",
-    "short_name": "Huisboek",
+    "name": "Familiehypotheek",
+    "short_name": "Familiehypotheek",
     "description": "Beheer je hypotheken, betalingen en jaaroverzichten.",
     "lang": "nl",
     "start_url": "/",

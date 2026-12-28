@@ -112,8 +112,8 @@ watch(
     [title, guest],
     () =>
         (document.title = guest.value
-            ? 'Huisboek · Je familiehypotheek beheren'
-            : (title.value || 'Overzicht') + ' · Huisboek'),
+            ? 'Familiehypotheek · Je lening beheren'
+            : (title.value || 'Overzicht') + ' · Familiehypotheek'),
     { immediate: true },
 )
 onMounted(async () => {
@@ -129,7 +129,7 @@ onMounted(async () => {
 </script>
 <template>
     <div v-if="!ready" class="loader">
-        <img width="42" src="/logo.svg" alt="Huisboek" />
+        <img width="42" src="/logo.svg" alt="Familiehypotheek" />
         <div v-if="error" class="error">
             {{ error }} <button @click="loadPortal">Opnieuw laden</button>
         </div>
@@ -144,7 +144,7 @@ onMounted(async () => {
         <aside :class="{ shown: mobile }">
             <div class="brandrow">
                 <a class="brand" :href="user.demo ? '#demo/overzicht' : '#overzicht'" @click="mobile = false"
-                    ><img src="/logo.svg" alt="" />Huisboek</a
+                    ><img src="/logo.svg" alt="" />Familiehypotheek</a
                 >
                 <button class="plain mobile-only" aria-label="Sluiten" @click="mobile = false"><X /></button>
             </div>
@@ -205,7 +205,7 @@ onMounted(async () => {
                 <div class="mobilehead">
                     <button class="plain" aria-label="Menu" @click="mobile = true"><Menu /></button
                     ><a :href="user.demo ? '#demo/overzicht' : '#overzicht'" class="brand"
-                        ><img src="/logo.svg" alt="" />Huisboek</a
+                        ><img src="/logo.svg" alt="" />Familiehypotheek</a
                     >
                     <button v-if="user.demo" class="link" @click="logout">Demo afsluiten</button>
                     <button v-else class="avatar" @click="showProfile">

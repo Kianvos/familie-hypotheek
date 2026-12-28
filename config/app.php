@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Huisboek'),
+    'name' => env('APP_NAME', 'Familiehypotheek'),
     'preview' => env('DEMO_ENABLED', false),
 
     /*

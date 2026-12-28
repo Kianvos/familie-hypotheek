@@ -304,7 +304,7 @@ const firstBill = computed(() => {
                     </template>
                 </small>
                 <small v-if="recalculate" class="notice">
-                    Bij opslaan berekent Huisboek het schema en alle onbevestigde automatische betalingen
+                    Bij opslaan berekent Familiehypotheek het schema en alle onbevestigde automatische betalingen
                     opnieuw vanaf de startdatum. Handmatige en bevestigde betalingen blijven staan.
                 </small>
             </template>
@@ -319,7 +319,7 @@ const firstBill = computed(() => {
                           'Ook eerdere termijnen worden ingevuld.'
                         : ''
                 }}
-                Controleer boekingen met je bankafschrift. Huisboek maakt geen geld over.</small
+                Controleer boekingen met je bankafschrift. Familiehypotheek maakt geen geld over.</small
             >
             <small v-else>Je voert elke maandbetaling zelf in. Extra aflossen kan altijd.</small>
             <label class="check" v-if="loan && !loan.automatic && f.automatic"

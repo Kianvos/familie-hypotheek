@@ -10,9 +10,12 @@ class WebAppTest extends TestCase
     {
         $this->withoutVite()->get('/')->assertOk()
             ->assertSee('rel="manifest" href="/manifest.webmanifest"', false)
+            ->assertSee('name="apple-mobile-web-app-title" content="Familiehypotheek"', false)
             ->assertSee('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"', false);
 
         $manifest = json_decode(file_get_contents(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('Familiehypotheek', $manifest['name']);
+        $this->assertSame('Familiehypotheek', $manifest['short_name']);
         $this->assertSame('standalone', $manifest['display']);
         $this->assertSame('/', $manifest['start_url']);
         $this->assertSame(['192x192', '512x512'], array_column($manifest['icons'], 'sizes'));

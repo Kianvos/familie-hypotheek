@@ -8,9 +8,9 @@
   <meta name="theme-color" content="#f8f9f6">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Huisboek">
+  <meta name="apple-mobile-web-app-title" content="Familiehypotheek">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Huisboek · Hypotheekoverzicht</title>
+  <title>Familiehypotheek · Hypotheekoverzicht</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">

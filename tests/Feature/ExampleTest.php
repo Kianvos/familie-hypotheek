@@ -12,7 +12,7 @@ class ExampleTest extends TestCase
     public function test_the_homepage_does_not_create_accounts_and_demo_access_can_be_disabled(): void
     {
         config(['app.preview' => false]);
-        $this->withoutVite()->get('/')->assertOk()->assertSee('Huisboek');
+        $this->withoutVite()->get('/')->assertOk()->assertSee('Familiehypotheek');
         $this->getJson('/api/state')->assertOk()->assertJsonPath('user', null)->assertJsonPath('preview', false)->assertJsonCount(0, 'loans');
         $this->postJson('/api/demo', ['role' => 'borrower'])->assertForbidden();
         $this->assertDatabaseCount('users', 0);
@@ -28,6 +28,6 @@ class ExampleTest extends TestCase
         $this->postJson('/api/demo', ['role' => 'lender'])->assertOk();
         $this->getJson('/api/state')->assertJsonPath('user.name', 'Jan van Dijk')->assertJsonCount(2, 'loans');
         $this->postJson('/api/logout')->assertOk();
-        $this->getJson('/api/state')->assertJsonPath('preview', true)->assertJsonPath('user', null)->assertJsonCount(0,'loans');
+        $this->getJson('/api/state')->assertJsonPath('preview', true)->assertJsonPath('user', null)->assertJsonCount(0, 'loans');
     }
 }

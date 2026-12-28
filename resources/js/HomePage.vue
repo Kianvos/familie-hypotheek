@@ -5,7 +5,7 @@ import { demoEnabled, startDemo, busy, error } from './portal'
 <template>
     <div class="home">
         <header class="spread">
-            <a class="brand" href="#"><img src="/logo.svg" alt="" />Huisboek</a>
+            <a class="brand" href="#"><img src="/logo.svg" alt="" />Familiehypotheek</a>
             <a class="secondary" href="#inloggen">Inloggen<ArrowRight /></a>
         </header>
         <section class="intro">

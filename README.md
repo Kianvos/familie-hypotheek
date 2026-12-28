@@ -1,4 +1,4 @@
-# Huisboek
+# Familiehypotheek
 
 Nederlandstalig hypotheekportaal met Laravel 13, Vue 3 en TypeScript. De administratie staat in een relationele database. Bedragen worden in eurocenten bewaard en jaarrentes in basispunten.
 
@@ -12,7 +12,7 @@ Voor de al ingerichte projectmap start je de website met één opdracht.
 npm start
 ```
 
-Open [Huisboek](http://127.0.0.1:8176) en laat de terminal open. Stop de server met Ctrl+C. Bij wijzigingen aan de frontend voer je eerst `npm run build` uit. Nieuwe databasemigraties pas je toe met `php artisan migrate`. Behoud de bestaande .env en APP_KEY.
+Open [Familiehypotheek](http://127.0.0.1:8176) en laat de terminal open. Stop de server met Ctrl+C. Bij wijzigingen aan de frontend voer je eerst `npm run build` uit. Nieuwe databasemigraties pas je toe met `php artisan migrate`. Behoud de bestaande .env en APP_KEY.
 
 Gebruik de volgende stappen alleen voor een nieuwe installatie in een lege omgeving.
 
@@ -29,7 +29,7 @@ npm start
 
 Voor ontwikkeling kun je in een tweede terminal `npm run dev` starten.
 
-Bezoekers krijgen een korte startpagina met **Inloggen** en **Account aanmaken**. Met `DEMO_ENABLED=true` verschijnt ook **Demo bekijken**. Pas na een klik maakt Huisboek fictieve gegevens voor die sessie aan. Kies **Demo afsluiten** om terug te gaan. Een eigen account begint met een lege administratie.
+Bezoekers krijgen een korte startpagina met **Inloggen** en **Account aanmaken**. Met `DEMO_ENABLED=true` verschijnt ook **Demo bekijken**. Pas na een klik maakt Familiehypotheek fictieve gegevens voor die sessie aan. Kies **Demo afsluiten** om terug te gaan. Een eigen account begint met een lege administratie.
 
 ## Samen gebruiken
 
@@ -55,9 +55,9 @@ Bezoekers krijgen een korte startpagina met **Inloggen** en **Account aanmaken**
 2. Kies de berekening uit je overeenkomst. Bij **Alleen het opgenomen bedrag** verhoogt een opname de schuld. Bij **De hele lening** staat de volledige hoofdsom vanaf de start uit en vermindert een opname het saldo voor de rentevergoeding. Geef voor dit model ook het jaarlijkse vergoedingspercentage op. Vul 0 in als er geen vergoeding is.
 3. Kies **Opname toevoegen** voor elke uitbetaling uit het depot. Registreer de datum, het bedrag en eventueel een omschrijving of factuurnummer. Open een opname om die te corrigeren. Het saldo en de prognose volgen automatisch. Bankdelen zijn afgeschermd voor de geldgever van een familielening.
 4. De schatting per termijn gebruikt de jaarrente gedeeld door twaalf, gewogen naar de werkelijke kalenderdagen van de maand. De startdag, opnamedag en dag van een extra aflossing tellen mee. De reguliere aflossing verlaagt de basis voor de volgende termijn. De berekening van de geldverstrekker kan afwijken.
-Bij **Bij de betaling in de volgende maand** voegt Huisboek de rente aan het einde van elke maand toe aan het saldo. Dit bedrag levert tot de volgende betaaldag zelf rente op en verlaagt die betaling. De berekening rondt de rente over het beginsaldo en het renteverschil per opname apart op centen af. Bij **Direct met dezelfde termijn** verwerkt Huisboek de vergoeding meteen.
+Bij **Bij de betaling in de volgende maand** voegt Familiehypotheek de rente aan het einde van elke maand toe aan het saldo. Dit bedrag levert tot de volgende betaaldag zelf rente op en verlaagt die betaling. De berekening rondt de rente over het beginsaldo en het renteverschil per opname apart op centen af. Bij **Direct met dezelfde termijn** verwerkt Familiehypotheek de vergoeding meteen.
 
-5. Huisboek trekt de depotvergoeding één keer af van de maandtermijn. Bij € 300 rente, € 500 aflossing en € 96 depotvergoeding betaal je € 704. De aflossing blijft € 500. Controleer de vergoeding met je afschrift en vul bij **Betaling na depotvergoeding** het werkelijk betaalde bedrag in. Een correctie van de vergoeding past de betaling automatisch aan. De vergoeding telt op dezelfde betaaldatum mee. Eerdere bevestigde betalingen behouden hun bedragen als je later een opname wijzigt. De jaartotalen in **Opnames en rente** en het bouwdepotoverzicht onder **Documenten** volgen de bevestigde betaaldatums.
+5. Familiehypotheek trekt de depotvergoeding één keer af van de maandtermijn. Bij € 300 rente, € 500 aflossing en € 96 depotvergoeding betaal je € 704. De aflossing blijft € 500. Controleer de vergoeding met je afschrift en vul bij **Betaling na depotvergoeding** het werkelijk betaalde bedrag in. Een correctie van de vergoeding past de betaling automatisch aan. De vergoeding telt op dezelfde betaaldatum mee. Eerdere bevestigde betalingen behouden hun bedragen als je later een opname wijzigt. De jaartotalen in **Opnames en rente** en het bouwdepotoverzicht onder **Documenten** volgen de bevestigde betaaldatums.
 
 De pdf's zijn hulpmiddelen. Controleer de [voorwaarden voor renteaftrek bij een familielening](https://www.belastingdienst.nl/wps/wcm/connect/nl/koopwoning/content/renteaftrek-hypotheek-lening-eigen-woning-familie-bv-buitenlandse-bank). Laat conceptovereenkomsten en afwijkingen van het aflossingsschema beoordelen. Vul gevraagde identificatienummers rechtstreeks bij de Belastingdienst in.
 
