@@ -41,7 +41,7 @@ class MonthlyOverview
         }
 
         if ($loan->kind === 'family') {
-            $this->allocateGifts($loan, $rows, substr($today, 0, 7));
+            $this->allocateGifts($loan, $rows);
         }
 
         return array_values($rows);
@@ -49,9 +49,9 @@ class MonthlyOverview
 
     /**
      * Explicit assignments take priority. Split untargeted gifts in cents, first across
-     * registered terms, then unpaid months through the current month, oldest first.
+     * registered terms, then unpaid months, including future terms, oldest first.
      */
-    private function allocateGifts(Loan $loan, array &$rows, string $month): void
+    private function allocateGifts(Loan $loan, array &$rows): void
     {
         $pool = [];
         foreach ($loan->entries->reverse() as $gift) {
@@ -71,7 +71,7 @@ class MonthlyOverview
                 if (! isset($pool[$cursor])) {
                     return;
                 }
-                if ($row['paid'] !== $registered || $period > $month) {
+                if ($row['paid'] !== $registered) {
                     continue;
                 }
                 $needed = $row['gift_target'] - $row['gifted'];

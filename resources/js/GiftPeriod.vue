@@ -16,7 +16,7 @@ const options = computed(() => props.loan.schedule.filter((r) => r.amount > 0))
             >{{
                 period
                     ? 'Alleen voor jullie eigen administratie.'
-                    : 'Eerst de oudste geregistreerde termijnen, daarna de overige maanden tot en met deze maand.'
+                    : 'Eerst de oudste geregistreerde termijnen, daarna de volgende openstaande termijnen, ook in latere jaren.'
             }}
             Schenkingen staan los van de jaaropgave.</small
         >

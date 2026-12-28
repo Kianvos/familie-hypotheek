@@ -88,6 +88,27 @@ class MonthlyOverviewTest extends TestCase
         $this->actingAs(User::factory()->create())->patchJson("$url/$id/gift-period", ['gift_period' => null])->assertNotFound();
     }
 
+    public function test_an_automatic_gift_spills_into_future_months_across_the_year_boundary(): void
+    {
+        $this->travelTo('2026-12-20');
+        $user = User::factory()->create();
+        $loan = Loan::factory()->create(['owner_id' => $user->id, 'start' => '2026-12-01', 'automatic' => false]);
+        $giftId = $this->actingAs($user)->postJson("/api/loans/$loan->id/entries", [
+            'kind' => 'gift', 'amount' => 65001, 'date' => '2026-12-19',
+        ])->assertOk()->json('id');
+
+        $this->getJson('/api/state')->assertOk()
+            ->assertJsonPath('loans.0.schedule.0.period', '2026-12')
+            ->assertJsonPath('loans.0.schedule.0.gifts', [['id' => $giftId, 'amount' => 30000]])
+            ->assertJsonPath('loans.0.schedule.1.period', '2027-01')
+            ->assertJsonPath('loans.0.schedule.1.gifts', [['id' => $giftId, 'amount' => 29750]])
+            ->assertJsonPath('loans.0.schedule.2.period', '2027-02')
+            ->assertJsonPath('loans.0.schedule.2.gifts', [['id' => $giftId, 'amount' => 5251]])
+            ->assertJsonPath('loans.0.schedule.3.gifted', 0)
+            ->assertJsonPath('loans.0.entries.0.date', '2026-12-19')
+            ->assertJsonPath('loans.0.entries.0.amount', 65001);
+    }
+
     public function test_bank_parts_cannot_have_gifts_or_gift_documents(): void
     {
         $this->travelTo('2026-04-15');

@@ -23,7 +23,10 @@ const status = computed(() => {
                   tone: partial ? 'partial' : 'complete',
               }
             : { label: 'Betaald', icon: CircleCheck, tone: 'paid' }
-    if (gift) return { label: word + ' · betaling open', icon: Gift, tone: 'partial' }
+    if (gift) {
+        const payment = r.payment_status === 'scheduled' ? 'betaling gepland' : 'betaling open'
+        return { label: word + ' · ' + payment, icon: Gift, tone: 'partial' }
+    }
     if (r.payment_status === 'open') return { label: 'Openstaand', icon: CircleAlert, tone: 'open' }
     return { label: 'Gepland', icon: Clock3, tone: 'neutral' }
 })
