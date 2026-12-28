@@ -17,7 +17,7 @@ const tools = [
     },
     {
         name: 'Netto maandlasten',
-        text: 'Tel je leningen op en zie wat je betaalt met en zonder bouwdepot.',
+        text: 'Schat je maandlasten op basis van je inkomen, met en zonder bouwdepot.',
         icon: Wallet,
         color: 'blue',
         view: MonthlyCosts,

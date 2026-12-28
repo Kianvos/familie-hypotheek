@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { delaySaving, later, maximum, monthlyPart, salary, taxBenefit } from '../../resources/js/calculations.ts'
+import {
+    delaySaving, later, maximum, monthlyPart, salary, taxBenefit, taxBenefitFromIncome,
+} from '../../resources/js/calculations.ts'
 
 test('monthly and four-week salaries include holiday pay and fixed extras once', () => {
     assert.equal(salary(3000, 12, 8, 3000), 41880)
@@ -31,4 +33,22 @@ test('fully financed and drawn depots affect payments differently', () => {
     assert.equal(monthlyPart({...loan, depot_mode:'drawn'}, '2026-05', true).payment, 30000)
     assert.equal(taxBenefit(2026, 50000, 0, 49.5), 18780)
     assert.equal(taxBenefit(2026, 50000, 240000, 35.75), 15373)
+})
+
+test('annual income applies the tax rates on either side of the first bracket', () => {
+    assert.equal(taxBenefitFromIncome(2026, 50000, 0, 0), 0)
+    assert.equal(taxBenefitFromIncome(2026, 50000, 0, 35000), 17875)
+    assert.equal(taxBenefitFromIncome(2026, 50000, 0, 40000), 18043)
+    assert.equal(taxBenefitFromIncome(2027, 50000, 0, 40000), 18040)
+})
+
+test('the top bracket caps the interest deduction while including the property addition', () => {
+    assert.equal(taxBenefitFromIncome(2026, 50000, 240000, 78000), 15739)
+    assert.equal(taxBenefitFromIncome(2026, 50000, 240000, 100000), 15315)
+    assert.equal(taxBenefitFromIncome(2027, 50000, 0, 100000), 19010)
+})
+
+test('the small mortgage relief reduces the taxable property addition', () => {
+    assert.equal(taxBenefitFromIncome(2026, 0, 240000, 60000), -740)
+    assert.equal(taxBenefitFromIncome(2027, 0, 240000, 60000), -876)
 })

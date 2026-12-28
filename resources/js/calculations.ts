@@ -4,9 +4,10 @@ import type { Loan } from './portal'
 export type Year = 2026 | 2027
 export const normYear = (date: string): Year => (date >= '2027' ? 2027 : 2026)
 export const tax = {
-    2026: { low: 35.75, high: 37.56, limit: 1350000, hillen: 0.71867 },
-    2027: { low: 35.84, high: 38.02, limit: 1370000, hillen: 0.67067 },
+    2026: { low: 35.75, high: 37.56, firstLimit: 38883, secondLimit: 78426, limit: 1350000, hillen: 0.71867 },
+    2027: { low: 35.84, high: 38.02, firstLimit: 39337, secondLimit: 80819, limit: 1370000, hillen: 0.67067 },
 }
+export const topTaxRate = 49.5
 
 // Salaries, borrowing limits and property values are euros. Loan schedules and costs are cents.
 export function salary(pay: number, periods: number, holiday: number, bonus: number) {
@@ -123,10 +124,9 @@ export function monthlyPart(loan: Loan, month: string, after: boolean) {
     return { gross, interest, credit, gift, payment: gross - credit }
 }
 
-export function taxBenefit(year: Year, interest: number, woz: number, bracket: number) {
-    if (!bracket) return 0
-    const { high, limit, hillen } = tax[year]
-    const annual =
+function annualForfait(year: Year, woz: number) {
+    const { limit } = tax[year]
+    return (
         woz > limit
             ? limit * 0.0035 + (woz - limit) * 0.0235
             : woz *
@@ -139,10 +139,37 @@ export function taxBenefit(year: Year, interest: number, woz: number, bracket: n
                       : woz <= 75000
                         ? 0.0025
                         : 0.0035)
-    const forfait = (annual * 100) / 12
+    )
+}
+
+export function taxBenefit(year: Year, interest: number, woz: number, bracket: number) {
+    if (!bracket) return 0
+    const { high, hillen } = tax[year]
+    const forfait = (annualForfait(year, woz) * 100) / 12
     return Math.round(
         (Math.max(0, interest) * Math.min(high, bracket) -
             (forfait - Math.max(0, forfait - interest) * hillen) * bracket) /
             100,
     )
+}
+
+function boxOneTax(year: Year, income: number) {
+    const { low, high, firstLimit, secondLimit } = tax[year]
+    return (
+        (Math.max(0, Math.min(income, firstLimit)) * low +
+            Math.max(0, Math.min(income, secondLimit) - firstLimit) * high +
+            Math.max(0, income - secondLimit) * topTaxRate) /
+        100
+    )
+}
+
+export function taxBenefitFromIncome(year: Year, interest: number, woz: number, income: number) {
+    const { high, secondLimit, hillen } = tax[year]
+    const annualInterest = (Math.max(0, interest) * 12) / 100
+    const housingIncome = annualForfait(year, woz) - annualInterest
+    const taxableIncome = income + housingIncome - Math.max(0, housingIncome) * hillen
+    // The top-rate adjustment only applies to interest that reduced income in the top bracket.
+    const cappedInterest = Math.min(annualInterest, Math.max(0, taxableIncome + annualInterest - secondLimit))
+    const adjustment = (cappedInterest * (topTaxRate - high)) / 100
+    return Math.round(((boxOneTax(year, income) - boxOneTax(year, taxableIncome) - adjustment) * 100) / 12)
 }
