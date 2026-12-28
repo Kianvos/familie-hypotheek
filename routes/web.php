@@ -9,9 +9,9 @@ use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('login');
+Route::view('/', 'welcome')->withoutMiddleware('web')->name('login');
 
-Route::prefix('api')->group(function () {
+$portalRoutes = function (): void {
     Route::get('/state', [AccountController::class, 'state']);
     Route::post('/two-factor/challenge', [TwoFactorController::class, 'challenge'])->middleware('throttle:two-factor');
     Route::middleware('throttle:10,1')->group(function () {
@@ -47,4 +47,7 @@ Route::prefix('api')->group(function () {
             Route::get('/documents/{type}', [DocumentController::class, 'download'])->middleware('throttle:40,1');
         });
     });
-});
+};
+
+Route::prefix('api')->group($portalRoutes);
+Route::prefix('api/pwa')->group($portalRoutes);

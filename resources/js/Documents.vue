@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { Download, Files, FileText, ExternalLink } from 'lucide-vue-next'
-import { loans, loanLabel, loanFilter, role, today, openModal } from './portal'
+import { apiUrl, loans, loanLabel, loanFilter, role, today, openModal } from './portal'
 const selected = ref(loans.value.find((l) => l.id === loanFilter.value)?.id || loans.value[0].id)
 const year = ref(Number(today.value.slice(0, 4)))
 const firstYear = computed(() => Math.min(...loans.value.map((l) => Number(l.start.slice(0, 4)))))
@@ -68,7 +68,7 @@ const docs = computed(() => [
             >
         </div>
         <div v-if="parts.length" class="panel block">
-            <a class="row docrow" :href="'/api/documents/jaar?year=' + year + '&role=' + role" download>
+            <a class="row docrow" :href="apiUrl('documents/jaar?year=' + year + '&role=' + role)" download>
                 <span class="icon-box green small"><Files /></span>
                 <div class="grow">
                     <b>Gecombineerd jaaroverzicht {{ year }}</b>
@@ -98,7 +98,7 @@ const docs = computed(() => [
             <a
                 v-for="doc in docs"
                 class="row docrow"
-                :href="'/api/loans/' + loan.id + '/documents/' + doc[0] + '?year=' + year"
+                :href="apiUrl('loans/' + loan.id + '/documents/' + doc[0] + '?year=' + year)"
                 download
             >
                 <span class="icon-box green small"><FileText /></span>

@@ -12,6 +12,7 @@ import {
     Download,
 } from 'lucide-vue-next'
 import {
+    apiUrl,
     loans,
     loanFilter,
     loanLabel,
@@ -328,7 +329,7 @@ const full = computed(() => loan.value?.depot_mode === 'full')
                 <a
                     v-if="year && year <= today.slice(0, 4)"
                     class="link"
-                    :href="'/api/loans/' + loan.id + '/documents/depot?year=' + year"
+                    :href="apiUrl('loans/' + loan.id + '/documents/depot?year=' + year)"
                     download
                     ><Download :size="16" />Bouwdepotoverzicht {{ year }}</a
                 >

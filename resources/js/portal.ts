@@ -304,8 +304,13 @@ export function closeModal() {
     modal.value = null
     error.value = ''
 }
+const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+
+export const apiUrl = (path: string) => (standalone ? '/api/pwa/' : '/api/') + path
+
 export async function api(path: string, data?: unknown, method = 'POST') {
-    const response = await fetch('/api/' + path, {
+    const response = await fetch(apiUrl(path), {
         method: data === undefined ? 'GET' : method,
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
         cache: 'no-store',
